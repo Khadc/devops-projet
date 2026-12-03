@@ -1,3 +1,4 @@
+
 name: CI/CD
 
 on:
@@ -10,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  
+
   ci:
     runs-on: ubuntu-latest
 
@@ -59,6 +60,7 @@ jobs:
     env:
       APP_DIR: /tmp/devops-demo/staging
       APP_PORT: 3001
+
     steps:
       - name: Télécharger l'artefact
         uses: actions/download-artifact@v4
@@ -72,6 +74,48 @@ jobs:
           unzip -q app.zip -d "$APP_DIR"
           RUNNER_TRACKING_ID="" PORT=$APP_PORT APP_VERSION=$GITHUB_SHA \
             nohup node "$APP_DIR/src/server.js" > "$APP_DIR/app.log" 2>&1 &
+
+      - name: Test de fumée
+        run: |
+          for i in $(seq 1 10); do
+            if curl -fsS "http://localhost:$APP_PORT/health" && curl -fsS "http://localhost:$APP_PORT/" | grep -q "$GITHUB_SHA"; then
+              echo "Version $GITHUB_SHA en ligne"
+              exit 0
+            fi
+            echo "Nouvel essai dans 3 secondes ($i/10)"
+            sleep 3
+          done
+          cat "$APP_DIR/app.log"
+          exit 1
+
+      - name: Test de fumée fonctionnel
+        run: |
+          echo "Création d'une tâche de test"
+
+          HTTP_CODE=$(curl -sS -o /tmp/task-response.json -w "%{http_code}" \
+            -X POST "http://localhost:$APP_PORT/tasks" \
+            -H "Content-Type: application/json" \
+            -d '{"title":"Smoke test staging"}')
+
+          if [ "$HTTP_CODE" != "201" ]; then
+            echo "Erreur : code HTTP attendu 201, obtenu $HTTP_CODE"
+            exit 1
+          fi
+
+          echo "Tâche créée avec succès : HTTP 201"
+
+          TASK=$(curl -fsS "http://localhost:$APP_PORT/tasks/1")
+
+          echo "$TASK"
+
+          echo "$TASK" | node -e '
+            const task = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            if (task.id !== 1 || task.title !== "Smoke test staging") {
+              process.exit(1);
+            }
+          '
+
+          echo "Test de fumée fonctionnel réussi"
 
   deploy-production:
     needs: deploy-staging
@@ -80,6 +124,7 @@ jobs:
     env:
       APP_DIR: /tmp/devops-demo/production
       APP_PORT: 3002
+
     steps:
       - name: Télécharger l'artefact
         uses: actions/download-artifact@v4
@@ -93,3 +138,16 @@ jobs:
           unzip -q app.zip -d "$APP_DIR"
           RUNNER_TRACKING_ID="" PORT=$APP_PORT APP_VERSION=$GITHUB_SHA \
             nohup node "$APP_DIR/src/server.js" > "$APP_DIR/app.log" 2>&1 &
+
+      - name: Test de fumée
+        run: |
+          for i in $(seq 1 10); do
+            if curl -fsS "http://localhost:$APP_PORT/health" && curl -fsS "http://localhost:$APP_PORT/" | grep -q "$GITHUB_SHA"; then
+              echo "Version $GITHUB_SHA en ligne"
+              exit 0
+            fi
+            echo "Nouvel essai dans 3 secondes ($i/10)"
+            sleep 3
+          done
+          cat "$APP_DIR/app.log"
+          exit 1
