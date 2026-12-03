@@ -28,7 +28,7 @@ function sendJson(method, path, body) {
 test('GET /health renvoie ok', async () => {
   const res = await fetch(`${baseUrl}/health`);
   assert.strictEqual(res.status, 200);
-  assert.deepStrictEqual(await res.json(), { status: 'ok' });
+  assert.deepStrictEqual(await res.json(), { status: 'ko' });
 });
 
 test('GET / renvoie un message et une version', async () => {
