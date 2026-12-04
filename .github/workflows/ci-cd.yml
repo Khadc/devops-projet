@@ -53,7 +53,7 @@ jobs:
           retention-days: 7
 
   deploy-staging:
-    needs: ci
+    needs: [ci, secrets]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: self-hosted
     environment: staging
