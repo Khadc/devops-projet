@@ -152,6 +152,20 @@ jobs:
           cat "$APP_DIR/app.log"
           exit 1
 
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Récupérer tout l'historique
+      uses: actions/checkout@v5
+      with:
+        fetch-depth: 0
+        
+    - name: Rechercher des secrets (gitleaks)
+      uses: gitleaks/gitleaks-action@v2
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GITLEAKS_ENABLE_COMMENTS: false
+
   release:
     needs: deploy-production
     runs-on: ubuntu-latest
