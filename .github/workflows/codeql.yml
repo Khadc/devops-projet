@@ -1,3 +1,4 @@
+
 name: CodeQL
 
 on:
@@ -12,12 +13,16 @@ permissions:
 jobs:
   analyze:
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
       security-events: write
+
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Initialiser CodeQL
         uses: github/codeql-action/init@v4
