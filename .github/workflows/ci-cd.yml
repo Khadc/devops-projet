@@ -85,7 +85,7 @@ jobs:
           persist-credentials: false
 
       - name: Revue des dépendances
-        uses: actions/dependency-review-action@v4
+        uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
 
